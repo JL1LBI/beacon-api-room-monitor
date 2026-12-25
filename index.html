@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
-<title data-i18n="title">Beacon API Room Monitor</title>
+<title>Japan-X 公式APIレーン PoC</title>
 <style>
   :root{
     --bg:#0b0f14;
@@ -50,10 +50,6 @@
   h1{font-size:22px;line-height:1.35;margin:0;letter-spacing:.01em}
   h2{font-size:16px;margin:0;line-height:1.4}
   .sub{color:var(--muted);font-size:13px;margin:4px 0 0}
-  .langbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
-  .langbar .langlabel{color:var(--faint);font-size:12.5px;margin-right:2px}
-  .langbar button{min-height:36px;padding:5px 12px;font-size:13px;border-radius:999px}
-  .langbar button[aria-pressed="true"]{background:var(--blue-dim);border-color:#2b4d7d;color:#bfdbfe;font-weight:700}
   .mono{font-family:var(--mono)}
 
   /* header / status */
@@ -250,76 +246,69 @@
 </head>
 <body>
 <div class="wrap">
-  <nav class="langbar" aria-label="Language">
-    <span class="langlabel" data-i18n="language">Language</span>
-    <button type="button" data-lang="ja" aria-pressed="false">日本語</button>
-    <button type="button" data-lang="en" aria-pressed="false">English</button>
-    <button type="button" data-lang="fr" aria-pressed="false">Français</button>
-    <button type="button" data-lang="ru" aria-pressed="false">Русский</button>
-  </nav>
 
   <header class="head">
     <div>
-      <h1 data-i18n="title">Beacon API Room Monitor</h1>
-      <p class="sub" data-i18n="subtitle"></p>
+      <h1>Japan-X 公式APIレーン PoC</h1>
+      <p class="sub">QSO One Beacon status API（読み取り専用）で、自分のルームの参加者・話者・Last Heard をモニターします。</p>
     </div>
     <div class="statusbox">
-      <span class="pill" id="statusPill"><span class="dot"></span><span id="statusText"></span></span>
+      <span class="pill" id="statusPill"><span class="dot"></span><span id="statusText">未接続</span></span>
       <div class="statusmeta">
-        <span id="lastFetch"></span><br>
+        <span id="lastFetch">最終取得: —</span><br>
         <span class="countdown" id="countdown" aria-live="polite"></span>
       </div>
     </div>
   </header>
 
   <div class="error" id="errorBox" role="alert">
-    <h2 id="errorTitle"></h2>
+    <h2 id="errorTitle">エラー</h2>
     <div id="errorBody"></div>
   </div>
 
   <!-- APIキー -->
   <section class="panel" aria-labelledby="keyHeading">
     <div class="panel-head">
-      <h2 id="keyHeading" data-i18n="apiKey"></h2>
-      <span class="note" data-i18n="keyNote"></span>
+      <h2 id="keyHeading">APIキー</h2>
+      <span class="note">キーはこのブラウザの localStorage にだけ保存されます</span>
     </div>
 
     <div id="keySetup">
       <ol class="steps">
-        <li data-i18n-html="step1"></li>
-        <li data-i18n-html="step2"></li>
-        <li data-i18n-html="step3"></li>
+        <li><a href="https://qso1.net/" target="_blank" rel="noopener">qso1.net</a> にログインして、アカウント画面を開く</li>
+        <li><strong>Account &gt; API keys</strong> を開いて、新規キーを発行する（<span class="mono">qb1_</span> で始まる文字列）</li>
+        <li>キーの表示は<strong>一度だけ</strong>。コピーして下の欄に貼り付ける（最大5個まで発行でき、いつでも無効化できます）</li>
       </ol>
-      <p class="warn" data-i18n-html="keyWarnPublic"></p>
+      <p class="warn">このHTMLファイルやキーを<strong>公開ページに置かないでください</strong>。キーを知っている人は、あなたのルーム詳細（参加者・話者・履歴）を読み取れます。チャットやSNSにも貼らないでください。</p>
       <form class="keyrow" id="keyForm">
-        <input type="password" id="keyInput" data-i18n-placeholder="keyPlaceholder" placeholder="qb1_…" autocomplete="off" autocapitalize="none" spellcheck="false" data-i18n-aria="apiKey" aria-label="API key">
-        <button type="submit" class="primary" data-i18n="saveConnect"></button>
+        <input type="password" id="keyInput" placeholder="qb1_… を貼り付け" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="APIキー">
+        <button type="submit" class="primary">保存して接続</button>
       </form>
       <p class="sub" id="keyWarn"></p>
     </div>
 
     <div id="keySaved" class="hidden">
       <div class="savedkey">
-        <span data-i18n="savedKey"></span>
+        <span>保存済みキー</span>
         <span class="mask" id="keyMask">qb1_…</span>
-        <button type="button" id="testBtn" data-i18n="testBtn"></button>
-        <button type="button" class="danger" id="deleteKeyBtn" data-i18n="deleteKey"></button>
+        <button type="button" id="testBtn">接続テスト（/me）</button>
+        <button type="button" class="danger" id="deleteKeyBtn">キーを削除</button>
       </div>
       <div class="meinfo" id="meInfo"></div>
     </div>
   </section>
 
   <!-- 操作 -->
-  <section class="panel" data-i18n-aria="controlsLabel" aria-label="Display controls">
+  <section class="panel" aria-label="表示操作">
     <div class="controls">
-      <label for="roomSelect" data-i18n="room"></label>
+      <label for="roomSelect">ルーム</label>
       <select id="roomSelect" disabled>
-        <option value="" data-i18n="roomAfterKey"></option>
+        <option value="">（キー保存後に取得します）</option>
       </select>
       <span class="spacer"></span>
-      <button type="button" id="refreshBtn" disabled data-i18n="refreshNow"></button>
-      <button type="button" id="autoBtn" class="toggle" aria-pressed="true" disabled></button>
-      <button type="button" id="historyBtn" class="toggle" aria-pressed="false" disabled data-i18n="historyBtn"></button>
+      <button type="button" id="refreshBtn" disabled>今すぐ更新</button>
+      <button type="button" id="autoBtn" class="toggle" aria-pressed="true" disabled>自動更新: ON（5秒）</button>
+      <button type="button" id="historyBtn" class="toggle" aria-pressed="false" disabled>over履歴（7日）</button>
     </div>
   </section>
 
@@ -327,65 +316,65 @@
     <!-- 参加者 -->
     <section class="panel" aria-labelledby="partHeading">
       <div class="panel-head">
-        <h2 id="partHeading" data-i18n="participants"></h2>
+        <h2 id="partHeading">参加者</h2>
         <span class="note" id="partCount"></span>
       </div>
-      <div id="partBody"></div>
+      <div id="partBody"><p class="empty">APIキーを保存すると、ここに参加者が表示されます。</p></div>
     </section>
 
     <!-- Last Heard -->
     <section class="panel" aria-labelledby="lhHeading">
       <div class="panel-head">
         <h2 id="lhHeading">Last Heard</h2>
-        <span class="note" data-i18n="recentTx"></span>
+        <span class="note">直近の送信</span>
       </div>
-      <div id="lhBody"></div>
+      <div id="lhBody"><p class="empty">まだ取得していません。</p></div>
     </section>
   </div>
 
   <!-- over履歴 -->
   <section class="panel hidden" id="historyPanel" aria-labelledby="histHeading" style="margin-top:14px">
     <div class="panel-head">
-      <h2 id="histHeading" data-i18n="history"></h2>
-      <span class="note" data-i18n="historyNote"></span>
+      <h2 id="histHeading">over履歴</h2>
+      <span class="note">過去7日・直近50件（?history=1）</span>
     </div>
-    <div id="histBody"></div>
+    <div id="histBody"><p class="empty">まだ取得していません。</p></div>
   </section>
 
   <!-- 生JSON -->
   <section class="panel" aria-labelledby="rawHeading" style="margin-top:14px">
     <div class="panel-head">
-      <h2 id="rawHeading" data-i18n="debug"></h2>
-      <span class="note" data-i18n="rawNote"></span>
+      <h2 id="rawHeading">デバッグ</h2>
+      <span class="note">APIレスポンスの生JSON（キーは含まれません）</span>
     </div>
     <details>
       <summary>GET /me</summary>
-      <div class="body"><pre class="raw" id="rawMe"></pre></div>
+      <div class="body"><pre class="raw" id="rawMe">（未取得）</pre></div>
     </details>
     <details>
       <summary>GET /my/rooms</summary>
-      <div class="body"><pre class="raw" id="rawRooms"></pre></div>
+      <div class="body"><pre class="raw" id="rawRooms">（未取得）</pre></div>
     </details>
     <details>
       <summary>GET /my/rooms/&lt;id&gt;<span id="rawDetailSuffix"></span></summary>
-      <div class="body"><pre class="raw" id="rawDetail"></pre></div>
+      <div class="body"><pre class="raw" id="rawDetail">（未取得）</pre></div>
     </details>
   </section>
 
   <!-- 使い方・注意 -->
   <section class="panel notes" aria-labelledby="notesHeading">
-    <div class="panel-head"><h2 id="notesHeading" data-i18n="notesHeading"></h2></div>
+    <div class="panel-head"><h2 id="notesHeading">使い方・注意</h2></div>
     <ul>
-      <li data-i18n-html="note1"></li>
-      <li data-i18n-html="note2"></li>
-      <li data-i18n-html="note3"></li>
-      <li data-i18n-html="note4"></li>
-      <li data-i18n-html="note5"></li>
-      <li data-i18n-html="noteVia"></li>
+      <li><strong>読み取り専用</strong>です。音声の送受信やPTTは対象外で、ルームに入らずにモニターだけできます。</li>
+      <li>参加者・話者・履歴などの詳細が見えるのは、<strong>自分が owner / admin のルームだけ</strong>です（公式ガイド: <a href="https://qso1.net/guides/beacon-api" target="_blank" rel="noopener">qso1.net/guides/beacon-api</a>）。</li>
+      <li>更新は5秒ポーリングです。レート制限は<strong>60リクエスト/分</strong>なので、この間隔（12回/分）なら余裕があります。WebSocketはありません。</li>
+      <li>エラー時は自動で間隔を空けて再試行します（最大60秒間隔）。手動更新はいつでも押せます。</li>
+      <li>このファイルは単体で完結しています。保存してローカルで開いても使えますが、<strong>公開ページには置かないでください</strong>（キーがブラウザに保存されるため）。</li>
+      <li>via の見方: <span class="badge hotspot">RF経由（ホットスポット）</span> <span class="badge linked">ノード・レピーター経由</span> <span class="badge web">Web</span> <span class="badge network">アプリ</span></li>
     </ul>
   </section>
 
-  <noscript><p class="warn">This page requires JavaScript. / JavaScript が必要です。</p></noscript>
+  <noscript><p class="warn">このページには JavaScript が必要です。</p></noscript>
 </div>
 <script>
 (function(){
@@ -397,24 +386,6 @@ var LS_KEY = 'japanx_beacon_api_key';
 var JAPAN_X_ID = 'r-7bad2a17';
 var POLL_MS = 5000;
 var MAX_BACKOFF_MS = 60000;
-var I18N = {"ja": {"title": "Beacon API ルームモニター", "subtitle": "QSO One Beacon status API（読み取り専用）で、自分のルームの参加者・話者・Last Heard をモニターします。", "notConnected": "未接続", "lastFetch": "最終取得: {time}", "error": "エラー", "apiKey": "APIキー", "keyNote": "キーはこのブラウザの localStorage にだけ保存されます", "step1": "<a href=\"https://qso1.net/\" target=\"_blank\" rel=\"noopener\">qso1.net</a> にログインして、アカウント画面を開く", "step2": "<strong>Account &gt; API keys</strong> を開いて、新規キーを発行する（<span class=\"mono\">qb1_</span> で始まる文字列）", "step3": "キーの表示は<strong>一度だけ</strong>。コピーして下の欄に貼り付ける（最大5個まで発行でき、いつでも無効化できます）", "keyWarnPublic": "このHTMLファイルやキーを<strong>公開ページに置かないでください</strong>。キーを知っている人は、あなたのルーム詳細（参加者・話者・履歴）を読み取れます。チャットやSNSにも貼らないでください。", "keyPlaceholder": "qb1_… を貼り付け", "saveConnect": "保存して接続", "savedKey": "保存済みキー", "testBtn": "接続テスト（/me）", "deleteKey": "キーを削除", "controlsLabel": "表示操作", "room": "ルーム", "roomAfterKey": "（キー保存後に取得します）", "refreshNow": "今すぐ更新", "autoOn": "自動更新: ON（5秒）", "autoOff": "自動更新: OFF", "historyBtn": "over履歴（7日）", "participants": "参加者", "partEmpty": "APIキーを保存すると、ここに参加者が表示されます。", "recentTx": "直近の送信", "notFetched": "まだ取得していません。", "history": "over履歴", "historyNote": "過去7日・直近50件（?history=1）", "debug": "デバッグ", "rawNote": "APIレスポンスの生JSON（キーは含まれません）", "rawNotFetched": "（未取得）", "notesHeading": "使い方・注意", "note1": "<strong>読み取り専用</strong>です。音声の送受信やPTTは対象外で、ルームに入らずにモニターだけできます。", "note2": "参加者・話者・履歴などの詳細が見えるのは、<strong>自分が owner / admin のルームだけ</strong>です（公式ガイド: <a href=\"https://qso1.net/guides/beacon-api\" target=\"_blank\" rel=\"noopener\">qso1.net/guides/beacon-api</a>）。", "note3": "更新は5秒ポーリングです。レート制限は<strong>60リクエスト/分</strong>なので、この間隔（12回/分）なら余裕があります。WebSocketはありません。", "note4": "エラー時は自動で間隔を空けて再試行します（最大60秒間隔）。手動更新はいつでも押せます。", "note5": "このファイルは単体で完結しています。保存してローカルで開いても使えますが、<strong>キーは公開しないでください</strong>（キーがブラウザに保存されるため）。", "noteVia": "via の見方: <span class=\"badge hotspot\">RF経由（ホットスポット）</span> <span class=\"badge linked\">ノード・レピーター経由</span> <span class=\"badge web\">Web</span> <span class=\"badge network\">アプリ</span>", "noscript": "このページには JavaScript が必要です。", "language": "言語", "justNow": "たった今", "secAgo": "{n}秒前", "minAgo": "{n}分前", "hourAgo": "{n}時間前", "dayAgo": "{n}日前", "sec": "{n}秒", "minSec": "{m}分{s}秒", "viaHotspot": "RF経由（ホットスポット）", "viaLinked": "ノード・レピーター経由", "viaWeb": "Web", "viaApp": "アプリ", "viaUnknown": "経路不明", "unknown": "(不明)", "fetching": "取得中…", "autoPaused": "自動更新は停止中", "nextRetry": "次回再試行まで {n} 秒", "nextUpdate": "次回更新まで {n} 秒", "serverHint": "<p>このファイルを開いている場所が <code>file://</code> の場合、ブラウザの制限で弾かれることがあります。その場合は、このHTMLのあるフォルダで簡易サーバーを起動して開き直してください。例: <code>python3 -m http.server 8000</code> を実行し、<code>http://localhost:8000/</code> を開く。</p>", "errNetTitle": "ネットワーク / CORS エラー", "errNetBody": "<p>APIサーバーに接続できませんでした。公式ガイドでは CORS 全許可とされていますが、ブラウザ側で弾かれている可能性もあります。</p><p>対処: ネット接続を確認する、広告ブロッカーや追跡防止をこのページで一時的に切る、別のブラウザで開く。", "errNetFile": "ファイルを直接開いている場合は、簡易サーバー経由（<code>python3 -m http.server 8000</code> → <code>http://localhost:8000/</code>）も試してください。</p>", "serverMsg": "サーバーからのメッセージ: ", "err401Title": "401 認証エラー（キーが無効）", "err401Body": "<p>APIキーが受け付けられませんでした。キーの貼り付けミス、無効化済み、または別のアカウントのキーの可能性があります。</p><p>対処: qso1.net の Account &gt; API keys でキーの状態を確認し、必要なら新しいキーを発行して貼り直してください（下の「キーを削除」から再入力できます）。</p>", "err403Title": "403 権限エラー", "err403Body": "<p>このキーではその情報にアクセスできませんでした。詳細が見えるのは、自分が owner / admin のルームだけです。</p><p>対処: 選択中のルームが自分のルームか確認してください。キーを発行したアカウントとルームの所有者が同じかも確認を。</p>", "err404Title": "404 見つかりません", "err404Body": "<p>指定したルーム（またはエンドポイント）が見つかりませんでした。ルームが削除・変更された可能性があります。</p><p>対処: 「接続テスト（/me）」でルーム一覧を取り直し、別のルームを選んでみてください。</p>", "err429Title": "429 レート制限", "err429Body": "<p>リクエストが多すぎます（上限 60回/分）。少し待てば自動で再試行します。</p><p>対処: 手動更新を連打せず、自動更新の間隔に任せてください。同じキーを使う他のツールが同時に動いていないかも確認を。</p>", "err5xxTitle": "{status} サーバーエラー", "err5xxBody": "<p>APIサーバー側でエラーが発生しています。時間をおいて自動で再試行します。</p>", "errHttpTitle": "HTTP {status} エラー", "errHttpBody": "<p>予期しない応答が返りました。自動で間隔を空けて再試行します。</p>", "errUnknown": "不明なエラーが発生しました。", "retryIn": "次回再試行まで約 {n} 秒（自動）", "jsonError": "JSONとして読めない応答でした", "callsign": "コールサイン", "name": "名前", "email": "メール", "role": "役割", "noMyRooms": "（自分のルームがありません）", "partCount": "{n}局", "partCountTx": "{n}局・送信中 {t}局", "nobody": "今、このルームには誰もいません。", "transmitting": "送信中", "rxOnly": "受信のみ", "joined": "参加 {time}", "thCall": "コールサイン", "thTime": "時刻", "thVia": "経路", "thDur": "長さ", "lhEmpty": "Last Heard はまだありません。", "histEmpty": "履歴が返ってきませんでした（生JSONでフィールド名を確認してください）。", "connectedAuto": "接続中（自動更新）", "connectedPaused": "接続中（自動更新停止）", "testing": "接続テスト中…", "fetchFailed": "（取得失敗: {reason}）", "networkCors": "ネットワーク/CORS", "noRoom": "ルームなし", "noRoomMsg": "自分のルーム（owner / admin）が見つかりませんでした。ルーム所有者アカウントのキーか確認してください。", "connError": "接続エラー", "pasteKey": "キーを貼り付けてください。", "keyPrefixWarn": "注意: qb1_ で始まっていないようです。そのまま保存して接続を試みます。", "storageFail": "この環境では localStorage に保存できませんでした。キーはこのタブを開いている間だけ有効です。", "storageUnavailable": "この環境では localStorage が使えないため、キーはタブを開いている間だけ保持されます。"}, "en": {"title": "Beacon API Room Monitor", "subtitle": "Monitor participants, the current talker, and Last Heard in your own room via the QSO One Beacon status API (read-only).", "notConnected": "Not connected", "lastFetch": "Last fetched: {time}", "error": "Error", "apiKey": "API key", "keyNote": "Your key is stored only in this browser's localStorage", "step1": "Sign in at <a href=\"https://qso1.net/\" target=\"_blank\" rel=\"noopener\">qso1.net</a> and open your account page", "step2": "Open <strong>Account &gt; API keys</strong> and create a new key (a string starting with <span class=\"mono\">qb1_</span>)", "step3": "The key is shown <strong>only once</strong>. Copy it and paste it below (up to 5 keys; revoke any time)", "keyWarnPublic": "Do <strong>not put this HTML file or your key on a public page</strong>. Anyone who knows the key can read your room details (participants, talker, history). Do not paste it into chats or social media either.", "keyPlaceholder": "Paste qb1_…", "saveConnect": "Save and connect", "savedKey": "Saved key", "testBtn": "Connection test (/me)", "deleteKey": "Delete key", "controlsLabel": "Display controls", "room": "Room", "roomAfterKey": "(fetched after saving a key)", "refreshNow": "Refresh now", "autoOn": "Auto-refresh: ON (5s)", "autoOff": "Auto-refresh: OFF", "historyBtn": "Over history (7 days)", "participants": "Participants", "partEmpty": "Save your API key and participants will appear here.", "recentTx": "Recent transmissions", "notFetched": "Not fetched yet.", "history": "Over history", "historyNote": "Past 7 days, latest 50 (?history=1)", "debug": "Debug", "rawNote": "Raw API JSON (key not included)", "rawNotFetched": "(not fetched)", "notesHeading": "How to use / notes", "note1": "This is <strong>read-only</strong>. No audio or PTT — you monitor without joining the room.", "note2": "Details such as participants, talker, and history are visible only for <strong>rooms where you are owner / admin</strong> (official guide: <a href=\"https://qso1.net/guides/beacon-api\" target=\"_blank\" rel=\"noopener\">qso1.net/guides/beacon-api</a>).", "note3": "Refresh is 5-second polling. The rate limit is <strong>60 requests/minute</strong>, so this interval (12/minute) leaves plenty of headroom. There is no WebSocket.", "note4": "On error it retries automatically with backoff (up to 60 seconds). Manual refresh works any time.", "note5": "This file is self-contained and works locally, but <strong>never publish your key</strong> (it is stored in your browser).", "noteVia": "Reading via: <span class=\"badge hotspot\">RF (hotspot)</span> <span class=\"badge linked\">Node / repeater</span> <span class=\"badge web\">Web</span> <span class=\"badge network\">App</span>", "noscript": "This page requires JavaScript.", "language": "Language", "justNow": "just now", "secAgo": "{n}s ago", "minAgo": "{n}m ago", "hourAgo": "{n}h ago", "dayAgo": "{n}d ago", "sec": "{n}s", "minSec": "{m}m {s}s", "viaHotspot": "RF (hotspot)", "viaLinked": "Node / repeater", "viaWeb": "Web", "viaApp": "App", "viaUnknown": "Unknown route", "unknown": "(unknown)", "fetching": "Fetching…", "autoPaused": "Auto-refresh paused", "nextRetry": "Retry in {n}s", "nextUpdate": "Next update in {n}s", "serverHint": "<p>If this file is open from <code>file://</code>, the browser may block the request. Start a simple server in the folder containing this HTML and reopen it. Example: run <code>python3 -m http.server 8000</code> and open <code>http://localhost:8000/</code>.</p>", "errNetTitle": "Network / CORS error", "errNetBody": "<p>Could not connect to the API server. The official guide says CORS is fully allowed, but the browser may still be blocking it.</p><p>Try: check your connection, temporarily disable ad-blocking / tracking protection for this page, or use another browser.", "errNetFile": "If you opened the file directly, also try a simple server (<code>python3 -m http.server 8000</code> → <code>http://localhost:8000/</code>).</p>", "serverMsg": "Server message: ", "err401Title": "401 Authentication error (invalid key)", "err401Body": "<p>The API key was not accepted. It may be pasted incorrectly, revoked, or belong to another account.</p><p>Try: check the key under Account &gt; API keys on qso1.net, create a new one if needed, and paste it again (use “Delete key” below to re-enter).</p>", "err403Title": "403 Permission error", "err403Body": "<p>This key cannot access that information. Details are visible only for rooms where you are owner / admin.</p><p>Try: check that the selected room is yours, and that the key belongs to the room owner's account.</p>", "err404Title": "404 Not found", "err404Body": "<p>The room (or endpoint) was not found. The room may have been deleted or changed.</p><p>Try: use “Connection test (/me)” to reload the room list and pick another room.</p>", "err429Title": "429 Rate limit", "err429Body": "<p>Too many requests (limit 60/minute). It will retry automatically after a wait.</p><p>Try: do not hammer manual refresh; let auto-refresh handle it. Check whether another tool is using the same key.</p>", "err5xxTitle": "{status} Server error", "err5xxBody": "<p>The API server returned an error. It will retry automatically.</p>", "errHttpTitle": "HTTP {status} error", "errHttpBody": "<p>An unexpected response was returned. It will retry with backoff.</p>", "errUnknown": "An unknown error occurred.", "retryIn": "Next retry in about {n}s (automatic)", "jsonError": "Response could not be read as JSON", "callsign": "Callsign", "name": "Name", "email": "Email", "role": "Role", "noMyRooms": "(no rooms of your own)", "partCount": "{n} station(s)", "partCountTx": "{n} station(s) · {t} transmitting", "nobody": "Nobody is in this room right now.", "transmitting": "Transmitting", "rxOnly": "Receive only", "joined": "Joined {time}", "thCall": "Callsign", "thTime": "Time", "thVia": "Route", "thDur": "Length", "lhEmpty": "No Last Heard yet.", "histEmpty": "No history was returned (check field names in the raw JSON).", "connectedAuto": "Connected (auto-refresh)", "connectedPaused": "Connected (auto-refresh paused)", "testing": "Testing connection…", "fetchFailed": "(fetch failed: {reason})", "networkCors": "network/CORS", "noRoom": "No room", "noRoomMsg": "No room where you are owner / admin was found. Check that the key belongs to the room owner's account.", "connError": "Connection error", "pasteKey": "Please paste a key.", "keyPrefixWarn": "Note: it does not start with qb1_. Saving and trying to connect anyway.", "storageFail": "Could not save to localStorage in this environment. The key is valid only while this tab stays open.", "storageUnavailable": "localStorage is unavailable here, so the key is kept only while this tab stays open."}, "fr": {"title": "Moniteur de salon Beacon API", "subtitle": "Surveillez les participants, l'opérateur en émission et le Last Heard de votre salon via l'API Beacon status de QSO One (lecture seule).", "notConnected": "Non connecté", "lastFetch": "Dernier relevé : {time}", "error": "Erreur", "apiKey": "Clé API", "keyNote": "Votre clé n'est stockée que dans le localStorage de ce navigateur", "step1": "Connectez-vous sur <a href=\"https://qso1.net/\" target=\"_blank\" rel=\"noopener\">qso1.net</a> et ouvrez la page de votre compte", "step2": "Ouvrez <strong>Account &gt; API keys</strong> et créez une nouvelle clé (chaîne commençant par <span class=\"mono\">qb1_</span>)", "step3": "La clé n'est affichée qu'<strong>une seule fois</strong>. Copiez-la et collez-la ci-dessous (5 clés max, révocables à tout moment)", "keyWarnPublic": "Ne mettez <strong>ni ce fichier HTML ni votre clé sur une page publique</strong>. Quiconque connaît la clé peut lire les détails de votre salon (participants, émetteur, historique). Ne la collez pas non plus dans un chat ou sur les réseaux sociaux.", "keyPlaceholder": "Collez qb1_…", "saveConnect": "Enregistrer et connecter", "savedKey": "Clé enregistrée", "testBtn": "Test de connexion (/me)", "deleteKey": "Supprimer la clé", "controlsLabel": "Commandes d'affichage", "room": "Salon", "roomAfterKey": "(récupéré après l'enregistrement d'une clé)", "refreshNow": "Actualiser", "autoOn": "Actualisation auto : ON (5 s)", "autoOff": "Actualisation auto : OFF", "historyBtn": "Historique des overs (7 jours)", "participants": "Participants", "partEmpty": "Enregistrez votre clé API et les participants apparaîtront ici.", "recentTx": "Émissions récentes", "notFetched": "Pas encore récupéré.", "history": "Historique des overs", "historyNote": "7 derniers jours, 50 derniers (?history=1)", "debug": "Débogage", "rawNote": "JSON brut de l'API (sans la clé)", "rawNotFetched": "(non récupéré)", "notesHeading": "Utilisation / remarques", "note1": "C'est en <strong>lecture seule</strong>. Pas d'audio ni de PTT : vous surveillez sans rejoindre le salon.", "note2": "Les détails (participants, émetteur, historique) ne sont visibles que pour les <strong>salons dont vous êtes owner / admin</strong> (guide officiel : <a href=\"https://qso1.net/guides/beacon-api\" target=\"_blank\" rel=\"noopener\">qso1.net/guides/beacon-api</a>).", "note3": "L'actualisation se fait toutes les 5 secondes. La limite est de <strong>60 requêtes/minute</strong>, cet intervalle (12/minute) laisse donc une bonne marge. Il n'y a pas de WebSocket.", "note4": "En cas d'erreur, nouvel essai automatique avec délai croissant (60 s max). L'actualisation manuelle fonctionne à tout moment.", "note5": "Ce fichier est autonome et fonctionne en local, mais <strong>ne publiez jamais votre clé</strong> (elle est stockée dans votre navigateur).", "noteVia": "Lire le via : <span class=\"badge hotspot\">RF (hotspot)</span> <span class=\"badge linked\">Node / relais</span> <span class=\"badge web\">Web</span> <span class=\"badge network\">Application</span>", "noscript": "Cette page nécessite JavaScript.", "language": "Langue", "justNow": "à l'instant", "secAgo": "il y a {n} s", "minAgo": "il y a {n} min", "hourAgo": "il y a {n} h", "dayAgo": "il y a {n} j", "sec": "{n} s", "minSec": "{m} min {s} s", "viaHotspot": "RF (hotspot)", "viaLinked": "Node / relais", "viaWeb": "Web", "viaApp": "Application", "viaUnknown": "Route inconnue", "unknown": "(inconnu)", "fetching": "Récupération…", "autoPaused": "Actualisation auto en pause", "nextRetry": "Nouvel essai dans {n} s", "nextUpdate": "Prochaine mise à jour dans {n} s", "serverHint": "<p>Si ce fichier est ouvert depuis <code>file://</code>, le navigateur peut bloquer la requête. Lancez un serveur simple dans le dossier de ce HTML et rouvrez-le. Exemple : <code>python3 -m http.server 8000</code>, puis ouvrez <code>http://localhost:8000/</code>.</p>", "errNetTitle": "Erreur réseau / CORS", "errNetBody": "<p>Impossible de joindre le serveur API. Le guide officiel indique un CORS entièrement autorisé, mais le navigateur peut tout de même bloquer.</p><p>Essayez : vérifiez votre connexion, désactivez temporairement le bloqueur de pub / anti-pistage pour cette page, ou utilisez un autre navigateur.", "errNetFile": "Si vous avez ouvert le fichier directement, essayez aussi un serveur simple (<code>python3 -m http.server 8000</code> → <code>http://localhost:8000/</code>).</p>", "serverMsg": "Message du serveur : ", "err401Title": "401 Erreur d'authentification (clé invalide)", "err401Body": "<p>La clé API a été refusée. Elle est peut-être mal collée, révoquée, ou appartient à un autre compte.</p><p>Essayez : vérifiez la clé dans Account &gt; API keys sur qso1.net, créez-en une nouvelle si besoin, puis recollez-la (via « Supprimer la clé » ci-dessous).</p>", "err403Title": "403 Erreur d'autorisation", "err403Body": "<p>Cette clé ne peut pas accéder à ces informations. Les détails ne sont visibles que pour les salons dont vous êtes owner / admin.</p><p>Essayez : vérifiez que le salon sélectionné est bien le vôtre et que la clé appartient au compte du propriétaire.</p>", "err404Title": "404 Introuvable", "err404Body": "<p>Le salon (ou l'endpoint) est introuvable. Le salon a peut-être été supprimé ou modifié.</p><p>Essayez : rechargez la liste avec « Test de connexion (/me) » et choisissez un autre salon.</p>", "err429Title": "429 Limite de débit", "err429Body": "<p>Trop de requêtes (limite 60/minute). Nouvel essai automatique après une attente.</p><p>Essayez : ne cliquez pas l'actualisation manuelle en boucle ; laissez l'auto-actualisation faire. Vérifiez qu'un autre outil n'utilise pas la même clé.</p>", "err5xxTitle": "{status} Erreur serveur", "err5xxBody": "<p>Le serveur API a renvoyé une erreur. Nouvel essai automatique.</p>", "errHttpTitle": "Erreur HTTP {status}", "errHttpBody": "<p>Réponse inattendue. Nouvel essai avec délai croissant.</p>", "errUnknown": "Une erreur inconnue s'est produite.", "retryIn": "Prochain essai dans environ {n} s (automatique)", "jsonError": "La réponse n'a pas pu être lue en JSON", "callsign": "Indicatif", "name": "Nom", "email": "E-mail", "role": "Rôle", "noMyRooms": "(aucun salon à vous)", "partCount": "{n} station(s)", "partCountTx": "{n} station(s) · {t} en émission", "nobody": "Personne n'est dans ce salon pour le moment.", "transmitting": "En émission", "rxOnly": "Réception seule", "joined": "Rejoint à {time}", "thCall": "Indicatif", "thTime": "Heure", "thVia": "Route", "thDur": "Durée", "lhEmpty": "Pas encore de Last Heard.", "histEmpty": "Aucun historique renvoyé (vérifiez les noms de champs dans le JSON brut).", "connectedAuto": "Connecté (actualisation auto)", "connectedPaused": "Connecté (actualisation auto en pause)", "testing": "Test de connexion…", "fetchFailed": "(échec de récupération : {reason})", "networkCors": "réseau/CORS", "noRoom": "Aucun salon", "noRoomMsg": "Aucun salon dont vous êtes owner / admin n'a été trouvé. Vérifiez que la clé appartient au compte du propriétaire du salon.", "connError": "Erreur de connexion", "pasteKey": "Veuillez coller une clé.", "keyPrefixWarn": "Remarque : elle ne commence pas par qb1_. Enregistrement et tentative de connexion quand même.", "storageFail": "Impossible d'enregistrer dans le localStorage ici. La clé n'est valable que tant que cet onglet reste ouvert.", "storageUnavailable": "Le localStorage est indisponible ici ; la clé n'est conservée que tant que cet onglet reste ouvert."}, "ru": {"title": "Монитор комнаты Beacon API", "subtitle": "Отслеживайте участников, текущего передающего и Last Heard своей комнаты через QSO One Beacon status API (только чтение).", "notConnected": "Не подключено", "lastFetch": "Последнее получение: {time}", "error": "Ошибка", "apiKey": "API-ключ", "keyNote": "Ключ хранится только в localStorage этого браузера", "step1": "Войдите на <a href=\"https://qso1.net/\" target=\"_blank\" rel=\"noopener\">qso1.net</a> и откройте страницу своего аккаунта", "step2": "Откройте <strong>Account &gt; API keys</strong> и создайте новый ключ (строка, начинающаяся с <span class=\"mono\">qb1_</span>)", "step3": "Ключ показывается <strong>только один раз</strong>. Скопируйте его и вставьте ниже (до 5 ключей, можно отозвать в любой момент)", "keyWarnPublic": "Не размещайте <strong>этот HTML-файл и свой ключ на публичной странице</strong>. Любой, кто знает ключ, сможет читать детали вашей комнаты (участники, передающий, история). Не вставляйте ключ в чаты и соцсети.", "keyPlaceholder": "Вставьте qb1_…", "saveConnect": "Сохранить и подключиться", "savedKey": "Сохранённый ключ", "testBtn": "Проверка подключения (/me)", "deleteKey": "Удалить ключ", "controlsLabel": "Управление отображением", "room": "Комната", "roomAfterKey": "(загрузится после сохранения ключа)", "refreshNow": "Обновить сейчас", "autoOn": "Автообновление: ON (5 с)", "autoOff": "Автообновление: OFF", "historyBtn": "История over (7 дней)", "participants": "Участники", "partEmpty": "Сохраните API-ключ, и участники появятся здесь.", "recentTx": "Недавние передачи", "notFetched": "Ещё не получено.", "history": "История over", "historyNote": "Последние 7 дней, последние 50 (?history=1)", "debug": "Отладка", "rawNote": "Сырой JSON API (без ключа)", "rawNotFetched": "(не получено)", "notesHeading": "Как пользоваться / примечания", "note1": "Это <strong>только чтение</strong>. Без звука и PTT: вы наблюдаете, не входя в комнату.", "note2": "Детали (участники, передающий, история) видны только для <strong>комнат, где вы owner / admin</strong> (официальное руководство: <a href=\"https://qso1.net/guides/beacon-api\" target=\"_blank\" rel=\"noopener\">qso1.net/guides/beacon-api</a>).", "note3": "Обновление — опрос каждые 5 секунд. Лимит — <strong>60 запросов/минуту</strong>, поэтому этот интервал (12/минуту) даёт большой запас. WebSocket нет.", "note4": "При ошибке повтор автоматический с нарастающей паузой (до 60 секунд). Ручное обновление доступно в любой момент.", "note5": "Файл самодостаточен и работает локально, но <strong>никогда не публикуйте свой ключ</strong> (он хранится в вашем браузере).", "noteVia": "Как читать via: <span class=\"badge hotspot\">RF (хотспот)</span> <span class=\"badge linked\">Узел / ретранслятор</span> <span class=\"badge web\">Web</span> <span class=\"badge network\">Приложение</span>", "noscript": "Для этой страницы нужен JavaScript.", "language": "Язык", "justNow": "только что", "secAgo": "{n} с назад", "minAgo": "{n} мин назад", "hourAgo": "{n} ч назад", "dayAgo": "{n} дн назад", "sec": "{n} с", "minSec": "{m} мин {s} с", "viaHotspot": "RF (хотспот)", "viaLinked": "Узел / ретранслятор", "viaWeb": "Web", "viaApp": "Приложение", "viaUnknown": "Маршрут неизвестен", "unknown": "(неизвестно)", "fetching": "Получение…", "autoPaused": "Автообновление приостановлено", "nextRetry": "Повтор через {n} с", "nextUpdate": "Следующее обновление через {n} с", "serverHint": "<p>Если файл открыт из <code>file://</code>, браузер может блокировать запрос. Запустите простой сервер в папке с этим HTML и откройте заново. Пример: <code>python3 -m http.server 8000</code>, затем откройте <code>http://localhost:8000/</code>.</p>", "errNetTitle": "Ошибка сети / CORS", "errNetBody": "<p>Не удалось подключиться к API-серверу. В официальном руководстве сказано, что CORS разрешён полностью, но браузер всё равно может блокировать.</p><p>Попробуйте: проверить соединение, временно отключить блокировщик рекламы / защиту от трекинга для этой страницы или использовать другой браузер.", "errNetFile": "Если файл открыт напрямую, попробуйте простой сервер (<code>python3 -m http.server 8000</code> → <code>http://localhost:8000/</code>).</p>", "serverMsg": "Сообщение сервера: ", "err401Title": "401 Ошибка аутентификации (недействительный ключ)", "err401Body": "<p>API-ключ не принят. Возможно, он вставлен с ошибкой, отозван или принадлежит другому аккаунту.</p><p>Попробуйте: проверить ключ в Account &gt; API keys на qso1.net, при необходимости создать новый и вставить снова (через «Удалить ключ» ниже).</p>", "err403Title": "403 Ошибка доступа", "err403Body": "<p>Этот ключ не может получить эту информацию. Детали видны только для комнат, где вы owner / admin.</p><p>Попробуйте: проверить, что выбранная комната ваша, а ключ принадлежит аккаунту владельца комнаты.</p>", "err404Title": "404 Не найдено", "err404Body": "<p>Комната (или endpoint) не найдена. Возможно, комната удалена или изменена.</p><p>Попробуйте: перезагрузить список через «Проверка подключения (/me)» и выбрать другую комнату.</p>", "err429Title": "429 Лимит запросов", "err429Body": "<p>Слишком много запросов (лимит 60/минуту). Повтор произойдёт автоматически после ожидания.</p><p>Попробуйте: не нажимать ручное обновление многократно; доверьтесь автообновлению. Проверьте, не использует ли тот же ключ другой инструмент.</p>", "err5xxTitle": "{status} Ошибка сервера", "err5xxBody": "<p>API-сервер вернул ошибку. Повтор произойдёт автоматически.</p>", "errHttpTitle": "Ошибка HTTP {status}", "errHttpBody": "<p>Получен неожиданный ответ. Повтор с нарастающей паузой.</p>", "errUnknown": "Произошла неизвестная ошибка.", "retryIn": "Следующий повтор примерно через {n} с (автоматически)", "jsonError": "Ответ не удалось прочитать как JSON", "callsign": "Позывной", "name": "Имя", "email": "Email", "role": "Роль", "noMyRooms": "(своих комнат нет)", "partCount": "{n} станция(й)", "partCountTx": "{n} станция(й) · передают: {t}", "nobody": "Сейчас в этой комнате никого нет.", "transmitting": "Передаёт", "rxOnly": "Только приём", "joined": "Вошёл в {time}", "thCall": "Позывной", "thTime": "Время", "thVia": "Маршрут", "thDur": "Длительность", "lhEmpty": "Last Heard пока нет.", "histEmpty": "История не возвращена (проверьте имена полей в сыром JSON).", "connectedAuto": "Подключено (автообновление)", "connectedPaused": "Подключено (автообновление приостановлено)", "testing": "Проверка подключения…", "fetchFailed": "(не удалось получить: {reason})", "networkCors": "сеть/CORS", "noRoom": "Нет комнаты", "noRoomMsg": "Комната, где вы owner / admin, не найдена. Проверьте, что ключ принадлежит аккаунту владельца комнаты.", "connError": "Ошибка подключения", "pasteKey": "Вставьте ключ.", "keyPrefixWarn": "Примечание: ключ не начинается с qb1_. Всё равно сохраняю и пробую подключиться.", "storageFail": "Не удалось сохранить в localStorage в этой среде. Ключ действует, только пока открыта эта вкладка.", "storageUnavailable": "localStorage здесь недоступен, поэтому ключ хранится, только пока открыта эта вкладка."}};
-
-var LS_LANG = 'beacon_api_room_monitor_lang';
-var lang = 'en';
-function t(key, vars){
-  var str = (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
-  if(vars){ Object.keys(vars).forEach(function(k){ str = str.split('{'+k+'}').join(String(vars[k])); }); }
-  return str;
-}
-function detectLang(){
-  try{
-    var saved = localStorage.getItem(LS_LANG);
-    if(saved && I18N[saved]) return saved;
-  }catch(e){}
-  var nav = (navigator.language || 'en').slice(0,2).toLowerCase();
-  return I18N[nav] ? nav : 'en';
-}
-
 
 /* ===== 状態 ===== */
 var apiKey = '';
@@ -429,11 +400,6 @@ var timerId = null;
 var nextAt = 0;          /* 次回更新/再試行の時刻 (ms epoch) */
 var nextIsRetry = false;
 var connected = false;
-var statusKind = '', statusKey = 'notConnected', statusVars = null;
-var lastFetchAt = null;
-var lastMeData = null, lastDetailData = null;
-var lastError = null, lastRetrySec = null;
-var keyWarnKey = '';
 
 /* ===== DOM ===== */
 function $(id){ return document.getElementById(id); }
@@ -540,11 +506,11 @@ function fmtDateTime(d){
 function fmtRel(d){
   var diff = Math.floor((Date.now() - d.getTime())/1000);
   if(diff < 0) return '';
-  if(diff < 5) return t('justNow');
-  if(diff < 60) return t('secAgo',{n:diff});
-  if(diff < 3600) return t('minAgo',{n:Math.floor(diff/60)});
-  if(diff < 86400) return t('hourAgo',{n:Math.floor(diff/3600)});
-  return t('dayAgo',{n:Math.floor(diff/86400)});
+  if(diff < 5) return 'たった今';
+  if(diff < 60) return diff+'秒前';
+  if(diff < 3600) return Math.floor(diff/60)+'分前';
+  if(diff < 86400) return Math.floor(diff/3600)+'時間前';
+  return Math.floor(diff/86400)+'日前';
 }
 function timeCellHtml(d){
   if(!d) return '—';
@@ -561,8 +527,8 @@ function fmtDuration(obj){
   var n = Number(v);
   if(!isFinite(n) || n < 0) return String(v);
   n = Math.round(n);
-  if(n < 60) return t('sec',{n:n});
-  return t('minSec',{m:Math.floor(n/60), s:pad(n%60)});
+  if(n < 60) return n+'秒';
+  return Math.floor(n/60)+'分'+pad(n%60)+'秒';
 }
 
 /* via → 日本語ラベル + バッジ種別 */
@@ -570,14 +536,14 @@ function viaInfo(raw){
   var s = String(raw == null ? '' : raw).trim();
   var k = s.toLowerCase().replace(/[\s-]+/g,'_');
   if(k==='hotspot' || k==='rf' || k==='rf_hotspot' || k==='mmdvm' || k==='pi_star' || k==='pistar')
-    return {cls:'hotspot', label:t('viaHotspot')};
+    return {cls:'hotspot', label:'RF経由（ホットスポット）'};
   if(k==='linked_system' || k==='linked' || k==='system' || k==='node' || k==='repeater' || k==='link' || k==='gateway' || k==='bridge')
-    return {cls:'linked', label:t('viaLinked')};
+    return {cls:'linked', label:'ノード・レピーター経由'};
   if(k==='web' || k==='browser' || k==='web_client')
-    return {cls:'web', label:t('viaWeb')};
+    return {cls:'web', label:'Web'};
   if(k==='network' || k==='app' || k==='application' || k==='mobile' || k==='android' || k==='ios' || k==='client')
-    return {cls:'network', label:t('viaApp')};
-  if(!s) return {cls:'unknown', label:t('viaUnknown')};
+    return {cls:'network', label:'アプリ'};
+  if(!s) return {cls:'unknown', label:'経路不明'};
   return {cls:'unknown', label:s};
 }
 function viaBadge(raw){
@@ -585,7 +551,7 @@ function viaBadge(raw){
   return '<span class="badge '+v.cls+'">'+esc(v.label)+'</span>';
 }
 
-var CALL_KEYS = ['callsign','call_sign','callSign','call','station','station_id','id','user_id','username'];
+var CALL_KEYS = ['callsign','talker','call_sign','callSign','call','station','station_id','id','user_id','username'];
 var NAME_KEYS = ['name','display_name','displayName','operator_name','operator','full_name','nickname'];
 var VIA_KEYS  = ['via','connection','connection_type','source','transport','mode','origin','client_type'];
 var TIME_KEYS = ['ended_at','endedAt','end_at','started_at','startedAt','start_at','at','timestamp','time','heard_at','last_heard_at','created_at','date'];
@@ -613,10 +579,10 @@ function normParticipant(p){
     talking = (st==='talking' || st==='transmitting' || st==='speaking' || st==='tx');
   }
   var canTx = pickBool(p, ['can_transmit','canTransmit','transmit_allowed','can_talk','tx_allowed']);
-  var rxOnly = pickBool(p, ['receive_only','receiveOnly','listen_only','rx_only','muted']);
+  var rxOnly = pickBool(p, ['receive_only','receiveOnly','listen_only','rx_only']);
   if(canTx === undefined && rxOnly !== undefined) canTx = !rxOnly;
   return {
-    call: call || t('unknown'),
+    call: call || '(不明)',
     name: name,
     via: pickStr(p, VIA_KEYS),
     talking: !!talking,
@@ -631,7 +597,7 @@ function normOver(o){
   var name = pickStr(o, NAME_KEYS);
   if(name && call && name.toUpperCase() === call.toUpperCase()) name = '';
   return {
-    call: call || t('unknown'),
+    call: call || '(不明)',
     name: name,
     via: pickStr(o, VIA_KEYS),
     time: parseTime(pick(o, TIME_KEYS)),
@@ -677,22 +643,20 @@ function maskKey(k){
 }
 
 /* ===== ステータス表示 ===== */
-function setStatus(kind, key, vars){
-  statusKind = kind; statusKey = key; statusVars = vars || null;
+function setStatus(kind, text){
   els.pill.className = 'pill' + (kind ? ' '+kind : '');
-  els.statusText.textContent = t(key, vars);
+  els.statusText.textContent = text;
 }
 function setLastFetch(){
-  lastFetchAt = new Date();
-  els.lastFetch.textContent = t('lastFetch',{time:fmtClock(lastFetchAt)});
+  els.lastFetch.textContent = '最終取得: ' + fmtClock(new Date());
 }
 setInterval(function(){
   if(!apiKey){ els.countdown.textContent = ''; return; }
-  if(inflight){ els.countdown.textContent = t('fetching'); return; }
-  if(!autoOn){ els.countdown.textContent = t('autoPaused'); return; }
+  if(inflight){ els.countdown.textContent = '取得中…'; return; }
+  if(!autoOn){ els.countdown.textContent = '自動更新は停止中'; return; }
   if(nextAt){
     var remain = Math.max(0, Math.ceil((nextAt - Date.now())/1000));
-    els.countdown.textContent = t(nextIsRetry ? 'nextRetry' : 'nextUpdate', {n:remain});
+    els.countdown.textContent = (nextIsRetry ? '次回再試行まで ' : '次回更新まで ') + remain + ' 秒';
   }else{
     els.countdown.textContent = '';
   }
@@ -700,34 +664,62 @@ setInterval(function(){
 
 /* ===== エラー表示 ===== */
 function hideError(){
-  lastError = null; lastRetrySec = null;
   els.errorBox.className = 'error';
   els.errorTitle.textContent = '';
   els.errorBody.innerHTML = '';
 }
-function serverHintHtml(){ return t('serverHint'); }
+function serverHintHtml(){
+  return '<p>このファイルを開いている場所が <code>file://</code> の場合、ブラウザの制限で弾かれることがあります。その場合は、このHTMLのあるフォルダで簡易サーバーを起動して開き直してください。例: <code>python3 -m http.server 8000</code> を実行し、<code>http://localhost:8000/</code> を開く。</p>';
+}
 function describeError(err){
+  /* err: {status, message, retryAfter} または {network:true} */
   var isFile = (location.protocol === 'file:');
   if(err && err.network){
-    return { title:t('errNetTitle'),
-      html: t('errNetBody') + (isFile ? '</p>' + serverHintHtml() : t('errNetFile')) };
+    return {
+      title:'ネットワーク / CORS エラー',
+      html:'<p>APIサーバーに接続できませんでした。公式ガイドでは CORS 全許可とされていますが、実キーでの確認がまだのため、ブラウザ側で弾かれている可能性もあります。</p>'
+        + '<p>対処: ネット接続を確認する、広告ブロッカーや追跡防止をこのページで一時的に切る、別のブラウザで開く。'
+        + (isFile ? '</p>' + serverHintHtml() : 'ファイルを直接開いている場合は、簡易サーバー経由（<code>python3 -m http.server 8000</code> → <code>http://localhost:8000/</code>）も試してください。</p>')
+    };
   }
   var st = err && err.status;
-  var msg = err && err.message ? '<p>'+esc(t('serverMsg'))+'<code>'+esc(err.message)+'</code></p>' : '';
-  if(st === 401) return {title:t('err401Title'), html:t('err401Body') + msg};
-  if(st === 403) return {title:t('err403Title'), html:t('err403Body') + msg};
-  if(st === 404) return {title:t('err404Title'), html:t('err404Body') + msg};
-  if(st === 429) return {title:t('err429Title'), html:t('err429Body') + msg};
-  if(st >= 500) return {title:t('err5xxTitle',{status:st}), html:t('err5xxBody') + msg};
-  if(st) return {title:t('errHttpTitle',{status:st}), html:t('errHttpBody') + msg};
-  return {title:t('error'), html:'<p>'+esc((err && err.message) || t('errUnknown'))+'</p>'};
+  var msg = err && err.message ? '<p>サーバーからのメッセージ: <code>'+esc(err.message)+'</code></p>' : '';
+  if(st === 401){
+    return {title:'401 認証エラー（キーが無効）',
+      html:'<p>APIキーが受け付けられませんでした。キーの貼り付けミス、無効化済み、または別のアカウントのキーの可能性があります。</p>'
+        + '<p>対処: qso1.net の Account &gt; API keys でキーの状態を確認し、必要なら新しいキーを発行して貼り直してください（下の「キーを削除」から再入力できます）。</p>' + msg};
+  }
+  if(st === 403){
+    return {title:'403 権限エラー',
+      html:'<p>このキーではその情報にアクセスできませんでした。詳細が見えるのは、自分が owner / admin のルームだけです。</p>'
+        + '<p>対処: 選択中のルームが自分のルームか確認してください。キーを発行したアカウントとルームの所有者が同じかも確認を。</p>' + msg};
+  }
+  if(st === 404){
+    return {title:'404 見つかりません',
+      html:'<p>指定したルーム（またはエンドポイント）が見つかりませんでした。ルームが削除・変更された可能性があります。</p>'
+        + '<p>対処: 「接続テスト（/me）」でルーム一覧を取り直し、別のルームを選んでみてください。</p>' + msg};
+  }
+  if(st === 429){
+    return {title:'429 レート制限',
+      html:'<p>リクエストが多すぎます（上限 60回/分）。少し待てば自動で再試行します。</p>'
+        + '<p>対処: 手動更新を連打せず、自動更新の間隔に任せてください。同じキーを使う他のツールが同時に動いていないかも確認を。</p>' + msg};
+  }
+  if(st >= 500){
+    return {title:st+' サーバーエラー',
+      html:'<p>APIサーバー側でエラーが発生しています。時間をおいて自動で再試行します。</p>' + msg};
+  }
+  if(st){
+    return {title:'HTTP '+st+' エラー',
+      html:'<p>予期しない応答が返りました。自動で間隔を空けて再試行します。</p>' + msg};
+  }
+  return {title:'エラー',
+    html:'<p>'+esc((err && err.message) || '不明なエラーが発生しました。')+'</p>'};
 }
 function showError(err, retryInSec){
-  lastError = err; lastRetrySec = retryInSec;
   var d = describeError(err);
   els.errorTitle.textContent = d.title;
   var retry = (retryInSec != null)
-    ? '<p class="retry">'+esc(t('retryIn',{n:retryInSec}))+'</p>' : '';
+    ? '<p class="retry">次回再試行まで約 '+retryInSec+' 秒（自動）</p>' : '';
   els.errorBody.innerHTML = d.html + retry;
   els.errorBox.className = 'error show';
 }
@@ -756,7 +748,7 @@ function apiGet(path){
         throw err;
       }
       if(data === null && text){
-        var e2 = new Error(t('jsonError'));
+        var e2 = new Error('JSONとして読めない応答でした');
         e2.message = text.slice(0,200);
         throw e2;
       }
@@ -780,20 +772,19 @@ function showRaw(el, data){
 
 /* ===== 描画 ===== */
 function renderMe(data){
-  lastMeData = data;
   var me = unwrap(data);
   if(!isObj(me)){ els.meInfo.innerHTML=''; return; }
   var fields = [
-    ['callsign', pickStr(me, ['callsign','call_sign','callSign','call']), true],
-    ['name', pickStr(me, NAME_KEYS), false],
-    ['email', pickStr(me, ['email','mail']), false],
+    ['コールサイン', pickStr(me, ['callsign','call_sign','callSign','call']), true],
+    ['名前', pickStr(me, NAME_KEYS), false],
+    ['メール', pickStr(me, ['email','mail']), false],
     ['ID', pickStr(me, ['id','user_id','account_id']), true],
-    ['role', pickStr(me, ['role','type','plan']), false]
+    ['役割', pickStr(me, ['role','type','plan']), false]
   ];
   var html = '';
   fields.forEach(function(f){
     if(f[1]){
-      html += '<span class="chip">'+esc(f[0]==='ID'?'ID':t(f[0]))+' <b'+(f[2]?' class="mono"':'')+'>'+esc(f[1])+'</b></span>';
+      html += '<span class="chip">'+esc(f[0])+' <b'+(f[2]?' class="mono"':'')+'>'+esc(f[1])+'</b></span>';
     }
   });
   els.meInfo.innerHTML = html;
@@ -805,15 +796,15 @@ function renderRoomOptions(){
     html += '<option value="'+esc(r.id)+'"'+(r.id===selectedRoomId?' selected':'')+'>'
       + esc(r.name) + (r.name!==r.id ? '（'+esc(r.id)+'）' : '') + '</option>';
   });
-  els.roomSelect.innerHTML = html || '<option value="">'+esc(t('noMyRooms'))+'</option>';
+  els.roomSelect.innerHTML = html || '<option value="">（自分のルームがありません）</option>';
   els.roomSelect.disabled = rooms.length === 0;
 }
 
 function renderParticipants(list){
   var talkers = list.filter(function(p){ return p.talking; }).length;
-  els.partCount.textContent = list.length ? (talkers ? t('partCountTx',{n:list.length,t:talkers}) : t('partCount',{n:list.length})) : '';
+  els.partCount.textContent = list.length ? (list.length+'局'+(talkers?'・送信中 '+talkers+'局':'')) : '';
   if(!list.length){
-    els.partBody.innerHTML = '<p class="empty">'+esc(t('nobody'))+'</p>';
+    els.partBody.innerHTML = '<p class="empty">今、このルームには誰もいません。</p>';
     return;
   }
   var sorted = list.slice().sort(function(a,b){
@@ -828,11 +819,11 @@ function renderParticipants(list){
     html += '<li class="pcard'+(p.talking?' talking':'')+'">'
       + '<div class="prow"><span class="call">'+esc(p.call)+'</span>'
       + (p.name ? '<span class="pname">'+esc(p.name)+'</span>' : '')
-      + (p.talking ? '<span class="badge tx"><span class="dot"></span>'+esc(t('transmitting'))+'</span>' : '')
+      + (p.talking ? '<span class="badge tx"><span class="dot"></span>送信中</span>' : '')
       + viaBadge(p.via)
-      + (p.canTx === false ? '<span class="badge rx">'+esc(t('rxOnly'))+'</span>' : '')
+      + (p.canTx === false ? '<span class="badge rx">受信のみ</span>' : '')
       + '</div>'
-      + (p.joined ? '<div class="pmeta">'+esc(t('joined',{time:fmtDateTime(p.joined)}))+(fmtRel(p.joined)?' ('+esc(fmtRel(p.joined))+')':'')+'</div>' : '')
+      + (p.joined ? '<div class="pmeta">参加 '+esc(fmtDateTime(p.joined))+(fmtRel(p.joined)?'（'+esc(fmtRel(p.joined))+'）':'')+'</div>' : '')
       + '</li>';
   });
   html += '</ul>';
@@ -846,14 +837,14 @@ function overTableHtml(list, emptyText){
     var bt = b.time ? b.time.getTime() : 0;
     return bt - at;
   }).slice(0, 50);
-  var html = '<table><thead><tr><th>'+esc(t('thCall'))+'</th><th>'+esc(t('thTime'))+'</th><th>'+esc(t('thVia'))+'</th><th>'+esc(t('thDur'))+'</th></tr></thead><tbody>';
+  var html = '<table><thead><tr><th>コールサイン</th><th>時刻</th><th>経路</th><th>長さ</th></tr></thead><tbody>';
   sorted.forEach(function(o){
     html += '<tr>'
-      + '<td class="call-cell" data-label="'+esc(t('thCall'))+'">'+esc(o.call)
+      + '<td class="call-cell" data-label="コールサイン">'+esc(o.call)
       +   (o.name ? ' <span class="pname">'+esc(o.name)+'</span>' : '') + '</td>'
-      + '<td class="time-cell" data-label="'+esc(t('thTime'))+'">'+timeCellHtml(o.time)+'</td>'
-      + '<td data-label="'+esc(t('thVia'))+'">'+viaBadge(o.via)+'</td>'
-      + '<td class="dur-cell" data-label="'+esc(t('thDur'))+'">'+esc(o.dur)+'</td>'
+      + '<td class="time-cell" data-label="時刻">'+timeCellHtml(o.time)+'</td>'
+      + '<td data-label="経路">'+viaBadge(o.via)+'</td>'
+      + '<td class="dur-cell" data-label="長さ">'+esc(o.dur)+'</td>'
       + '</tr>';
   });
   html += '</tbody></table>';
@@ -861,33 +852,27 @@ function overTableHtml(list, emptyText){
 }
 
 function renderDetail(data){
-  lastDetailData = data;
-  var root = unwrap(data);
-  var participants = asArray(root, ['participants','members','users','stations','connected','presence','people'])
-    .map(normParticipant).filter(Boolean);
-  renderParticipants(participants);
-
-  var lhRaw = null;
-  if(isObj(root)){
-    lhRaw = pick(root, ['last_heard','lastHeard','last_heard_list','recent','recent_overs','last_overs']);
-  }
-  var lhList;
-  if(Array.isArray(lhRaw)){
-    lhList = lhRaw.map(normOver).filter(Boolean);
-  }else if(isObj(lhRaw)){
-    lhList = [normOver(lhRaw)].filter(Boolean);
+  /* 公式 schema 1: participants.list / transmission.last / history.recent */
+  var root = isObj(data) ? data : {};
+  var parts = isObj(root.participants) ? root.participants : {};
+  if(parts.authoritative === false){
+    els.partCount.textContent = '';
+    els.partBody.innerHTML = '<p class="empty">音声サーバーから一覧を読めませんでした（0人という意味ではありません）。</p>';
+  }else if(!Array.isArray(parts.list)){
+    els.partCount.textContent = '';
+    els.partBody.innerHTML = '<p class="empty">参加者欄が見つかりません。生JSONを確認してください。</p>';
   }else{
-    lhList = [];
+    renderParticipants(parts.list.map(normParticipant).filter(Boolean));
   }
-  els.lhBody.innerHTML = overTableHtml(lhList, t('lhEmpty'));
+
+  var tx = isObj(root.transmission) ? root.transmission : {};
+  var last = isObj(tx.last) ? [normOver(tx.last)].filter(Boolean) : [];
+  els.lhBody.innerHTML = overTableHtml(last, 'Last Heard はまだありません（直近15分）。');
 
   if(historyOn){
-    var histRaw = isObj(root)
-      ? pick(root, ['history','overs','over_history','transmissions','log','events'])
-      : null;
-    var histList = Array.isArray(histRaw) ? histRaw.map(normOver).filter(Boolean) : [];
-    els.histBody.innerHTML = overTableHtml(histList,
-      t('histEmpty'));
+    var h = isObj(root.history) ? root.history : {};
+    var hist = Array.isArray(h.recent) ? h.recent.map(normOver).filter(Boolean) : [];
+    els.histBody.innerHTML = overTableHtml(hist, '過去の over はまだありません。');
   }
 }
 
@@ -917,7 +902,7 @@ function backoffMs(err){
 function fetchDetail(){
   if(!apiKey || !selectedRoomId || inflight) return Promise.resolve();
   inflight = true;
-  setStatus('busy', 'fetching');
+  setStatus('busy', '取得中…');
   var path = '/my/rooms/' + encodeURIComponent(selectedRoomId) + (historyOn ? '?history=1' : '');
   els.rawDetailSuffix.textContent = historyOn ? '（?history=1）' : '';
   return apiGet(path).then(function(data){
@@ -925,7 +910,7 @@ function fetchDetail(){
     failCount = 0;
     connected = true;
     hideError();
-    setStatus('ok', autoOn ? 'connectedAuto' : 'connectedPaused');
+    setStatus('ok', autoOn ? '接続中（自動更新）' : '接続中（自動更新停止）');
     setLastFetch();
     showRaw(els.rawDetail, data);
     renderDetail(data);
@@ -934,7 +919,7 @@ function fetchDetail(){
     inflight = false;
     failCount += 1;
     var wait = backoffMs(err);
-    setStatus('err', 'error');
+    setStatus('err', 'エラー');
     showError(err, autoOn ? Math.round(wait/1000) : null);
     schedule(wait, true);
   });
@@ -945,7 +930,7 @@ function connect(){
   if(!apiKey || inflight) return Promise.resolve();
   inflight = true;
   clearTimer();
-  setStatus('busy', 'testing');
+  setStatus('busy', '接続テスト中…');
   var firstErr = null;
 
   return apiGet('/me').then(function(data){
@@ -953,7 +938,7 @@ function connect(){
     renderMe(data);
   }).catch(function(err){
     firstErr = err;
-    els.rawMe.textContent = t('fetchFailed',{reason:(err.status ? 'HTTP '+err.status : t('networkCors'))});
+    els.rawMe.textContent = '（取得失敗: ' + (err.status ? 'HTTP '+err.status : 'ネットワーク/CORS') + '）';
   }).then(function(){
     return apiGet('/my/rooms');
   }).then(function(data){
@@ -971,8 +956,8 @@ function connect(){
     renderRoomOptions();
     inflight = false;
     if(!selectedRoomId){
-      setStatus('err', 'noRoom');
-      showError({message:t('noRoomMsg')}, null);
+      setStatus('err', 'ルームなし');
+      showError({message:'自分のルーム（owner / admin）が見つかりませんでした。Japan-X の所有者アカウントのキーか確認してください。'}, null);
       return;
     }
     if(firstErr){
@@ -987,7 +972,7 @@ function connect(){
     inflight = false;
     failCount += 1;
     var wait = backoffMs(err);
-    setStatus('err', 'connError');
+    setStatus('err', '接続エラー');
     showError(firstErr || err, autoOn ? Math.round(wait/1000) : null);
     /* ルーム未選択でも再試行できるよう、connect 自体を再スケジュール */
     if(autoOn && apiKey){
@@ -1009,7 +994,7 @@ function refreshKeyUi(){
   els.autoBtn.disabled = !has;
   els.historyBtn.disabled = !has;
   if(!has){
-    els.roomSelect.innerHTML = '<option value="">'+esc(t('roomAfterKey'))+'</option>';
+    els.roomSelect.innerHTML = '<option value="">（キー保存後に取得します）</option>';
     els.roomSelect.disabled = true;
   }
 }
@@ -1020,36 +1005,34 @@ function resetMonitor(){
   failCount = 0;
   clearTimer();
   hideError();
-  lastMeData = null; lastDetailData = null; lastFetchAt = null;
-  setStatus('', 'notConnected');
-  els.lastFetch.textContent = t('lastFetch',{time:'—'});
+  setStatus('', '未接続');
+  els.lastFetch.textContent = '最終取得: —';
   els.meInfo.innerHTML = '';
   els.partCount.textContent = '';
-  els.partBody.innerHTML = '<p class="empty">'+esc(t('partEmpty'))+'</p>';
-  els.lhBody.innerHTML = '<p class="empty">'+esc(t('notFetched'))+'</p>';
-  els.histBody.innerHTML = '<p class="empty">'+esc(t('notFetched'))+'</p>';
-  els.rawMe.textContent = t('rawNotFetched');
-  els.rawRooms.textContent = t('rawNotFetched');
-  els.rawDetail.textContent = t('rawNotFetched');
+  els.partBody.innerHTML = '<p class="empty">APIキーを保存すると、ここに参加者が表示されます。</p>';
+  els.lhBody.innerHTML = '<p class="empty">まだ取得していません。</p>';
+  els.histBody.innerHTML = '<p class="empty">まだ取得していません。</p>';
+  els.rawMe.textContent = '（未取得）';
+  els.rawRooms.textContent = '（未取得）';
+  els.rawDetail.textContent = '（未取得）';
 }
 
 /* ===== イベント ===== */
-function setKeyWarn(key){ keyWarnKey = key || ''; els.keyWarn.textContent = key ? t(key) : ''; }
 els.keyForm.addEventListener('submit', function(ev){
   ev.preventDefault();
   var k = els.keyInput.value.trim();
   if(!k){
-    setKeyWarn('pasteKey');
+    els.keyWarn.textContent = 'キーを貼り付けてください。';
     return;
   }
-  setKeyWarn('');
+  els.keyWarn.textContent = '';
   if(k.indexOf('qb1_') !== 0){
-    setKeyWarn('keyPrefixWarn');
+    els.keyWarn.textContent = '注意: qb1_ で始まっていないようです。そのまま保存して接続を試みます。';
   }
   saveKey(k);
   els.keyInput.value = '';
   if(!storageOk){
-    setKeyWarn('storageFail');
+    els.keyWarn.textContent = 'この環境では localStorage に保存できませんでした。キーはこのタブを開いている間だけ有効です。';
   }
   refreshKeyUi();
   connect();
@@ -1059,7 +1042,7 @@ els.deleteKeyBtn.addEventListener('click', function(){
   removeKey();
   resetMonitor();
   refreshKeyUi();
-  setKeyWarn('');
+  els.keyWarn.textContent = '';
 });
 
 els.testBtn.addEventListener('click', function(){
@@ -1084,14 +1067,14 @@ els.refreshBtn.addEventListener('click', function(){
 els.autoBtn.addEventListener('click', function(){
   autoOn = !autoOn;
   els.autoBtn.setAttribute('aria-pressed', autoOn ? 'true' : 'false');
-  els.autoBtn.textContent = t(autoOn ? 'autoOn' : 'autoOff');
+  els.autoBtn.textContent = autoOn ? '自動更新: ON（5秒）' : '自動更新: OFF';
   if(autoOn){
     failCount = 0;
     if(selectedRoomId) fetchDetail();
     else connect();
   }else{
     clearTimer();
-    if(connected) setStatus('ok', 'connectedPaused');
+    if(connected) setStatus('ok', '接続中（自動更新停止）');
   }
 });
 
@@ -1105,63 +1088,13 @@ els.historyBtn.addEventListener('click', function(){
   }
 });
 
-/* ===== 言語切替 ===== */
-function applyLanguage(newLang){
-  lang = I18N[newLang] ? newLang : 'en';
-  document.documentElement.lang = lang;
-  document.title = t('title');
-  Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function(el){
-    el.textContent = t(el.getAttribute('data-i18n'));
-  });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-i18n-html]'), function(el){
-    el.innerHTML = t(el.getAttribute('data-i18n-html'));
-  });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-i18n-placeholder]'), function(el){
-    el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder')));
-  });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-i18n-aria]'), function(el){
-    el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
-  });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-lang]'), function(btn){
-    btn.setAttribute('aria-pressed', btn.getAttribute('data-lang') === lang ? 'true' : 'false');
-  });
-  els.autoBtn.textContent = t(autoOn ? 'autoOn' : 'autoOff');
-  setStatus(statusKind, statusKey, statusVars);
-  els.lastFetch.textContent = t('lastFetch',{time:lastFetchAt ? fmtClock(lastFetchAt) : '—'});
-  if(keyWarnKey) els.keyWarn.textContent = t(keyWarnKey);
-  if(lastError) showError(lastError, lastRetrySec);
-  if(rooms.length) renderRoomOptions();
-  else if(!apiKey) els.roomSelect.innerHTML = '<option value="">'+esc(t('roomAfterKey'))+'</option>';
-  if(lastMeData) renderMe(lastMeData);
-  if(lastDetailData) renderDetail(lastDetailData);
-  else {
-    els.partBody.innerHTML = '<p class="empty">'+esc(t('partEmpty'))+'</p>';
-    els.lhBody.innerHTML = '<p class="empty">'+esc(t('notFetched'))+'</p>';
-    els.histBody.innerHTML = '<p class="empty">'+esc(t('notFetched'))+'</p>';
-    if(!apiKey){
-      els.rawMe.textContent = t('rawNotFetched');
-      els.rawRooms.textContent = t('rawNotFetched');
-      els.rawDetail.textContent = t('rawNotFetched');
-    }
-  }
-}
-Array.prototype.forEach.call(document.querySelectorAll('[data-lang]'), function(btn){
-  btn.addEventListener('click', function(){
-    var chosen = btn.getAttribute('data-lang');
-    try{ localStorage.setItem(LS_LANG, chosen); }catch(e){}
-    applyLanguage(chosen);
-  });
-});
-
 /* ===== 初期化 ===== */
-lang = detectLang();
 loadKey();
-applyLanguage(lang);
 refreshKeyUi();
 if(apiKey){
   connect();
 }else if(!storageOk){
-  setKeyWarn('storageUnavailable');
+  els.keyWarn.textContent = 'この環境では localStorage が使えないため、キーはタブを開いている間だけ保持されます。';
 }
 })();
 </script>
